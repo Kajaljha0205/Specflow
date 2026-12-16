@@ -1,0 +1,44 @@
+# Environment & Secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+
+# Local SQLite databases & local file storage
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+backend/local_storage/
+
+# Python
+backend/.venv/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+~$*
+
+# Local planning drafts (keep public repo focused on app code)
+Product Specification Document.pdf
+PM_Harness_Backlog.xlsx
+pm_harness_interactive_multi_agent_workspace_prototype.html
