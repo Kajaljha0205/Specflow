@@ -198,7 +198,7 @@ export function RightCopilotPanel({
   };
 
   return (
-    <aside className="w-full md:w-[340px] lg:w-[360px] shrink-0 border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col min-h-0 overflow-hidden">
+    <aside className="fixed inset-0 z-50 md:static md:inset-auto md:z-auto w-full md:w-[340px] lg:w-[360px] shrink-0 md:border-l border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col min-h-0 overflow-hidden">
       {/* Top Segmented Tabs: Chat | Validation */}
       <div className="px-3 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 flex items-center gap-1.5 shrink-0">
         <button
@@ -252,7 +252,8 @@ export function RightCopilotPanel({
             aria-label="Hide Chat & Validation"
             className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors shrink-0"
           >
-            <PanelRightClose className="w-4 h-4" />
+            <PanelRightClose className="w-4 h-4 hidden md:block" />
+            <X className="w-4 h-4 md:hidden" />
           </button>
         )}
       </div>

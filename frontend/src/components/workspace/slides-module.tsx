@@ -514,17 +514,17 @@ export function SlidesModule({
         </div>
       </div>
 
-      {/* Main Area: Filmstrip + 16:9 Stage */}
-      <div className="flex-1 flex min-h-0 overflow-hidden bg-zinc-100/80 dark:bg-zinc-950">
+      {/* Main Area: Filmstrip (Bottom on Mobile, Left on Desktop) + 16:9 Stage */}
+      <div className="flex-1 flex flex-col-reverse md:flex-row min-h-0 overflow-hidden bg-zinc-100/80 dark:bg-zinc-950">
         {activeDeck && activeSlide ? (
           <>
-            <div className="w-36 sm:w-44 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-y-auto p-2.5 space-y-2 shrink-0">
+            <div className="w-full md:w-44 border-t md:border-t-0 md:border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto p-2 sm:p-2.5 flex md:flex-col gap-2 shrink-0">
               {slides.map((sl, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setActiveSlideIdx(idx)}
-                  className={`w-full text-left p-2.5 rounded-xl border transition-all ${
+                  className={`w-36 md:w-full shrink-0 text-left p-2 sm:p-2.5 rounded-xl border transition-all ${
                     idx === safeSlideIdx
                       ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 ring-1 ring-indigo-500"
                       : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800"
@@ -538,8 +538,8 @@ export function SlidesModule({
               ))}
             </div>
 
-            <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto">
-              <div className="w-full max-w-3xl aspect-video bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-lg p-6 sm:p-9 flex flex-col justify-between overflow-hidden">
+            <div className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 overflow-y-auto min-h-0">
+              <div className="w-full max-w-3xl aspect-video bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl sm:rounded-2xl shadow-lg p-4 sm:p-9 flex flex-col justify-between overflow-hidden">
                 <SlideStageBody slide={activeSlide} />
               </div>
 

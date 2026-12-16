@@ -371,15 +371,15 @@ export function PrdModule({
       {/* LEFT/CENTER: FULL-HEIGHT PRD CANVAS */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       {/* Sub-header Toolbar */}
-      <div className="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/60 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="px-3 sm:px-4 py-2 sm:py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/60 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 flex-wrap min-w-0 max-w-full">
           {activePrd ? (
             <>
               <select
                 aria-label="Select PRD Version"
                 value={activePrd.version_number}
                 onChange={(e) => setActiveVersionNum(Number(e.target.value))}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700"
+                className="max-w-full truncate px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700"
               >
                 {versions.map((v) => (
                   <option key={v.version_id} value={v.version_number}>
@@ -422,9 +422,9 @@ export function PrdModule({
       </div>
 
       {/* Main PRD Canvas */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6">
         {activePrd ? (
-          <div className="max-w-3xl mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+          <div className="max-w-3xl mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-8 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-4 pb-5 mb-6 border-b border-zinc-200 dark:border-zinc-800">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">

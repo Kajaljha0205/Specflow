@@ -364,23 +364,23 @@ export function MockupModule({
       </div>
 
       {/* Gemini-Style Elevated Interactive Preview Card */}
-      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-zinc-100/80 dark:bg-zinc-950 flex flex-col items-center">
+      <div className="flex-1 overflow-auto p-2.5 sm:p-6 bg-zinc-100/80 dark:bg-zinc-950 flex flex-col items-center">
         {activeMockup ? (
-          <div className="w-full max-w-5xl flex-1 min-h-[480px] flex flex-col rounded-2xl bg-white dark:bg-[#16171b] border border-zinc-200/90 dark:border-zinc-800 shadow-lg overflow-hidden">
+          <div className="w-full max-w-5xl flex-1 min-h-[420px] flex flex-col rounded-2xl bg-white dark:bg-[#16171b] border border-zinc-200/90 dark:border-zinc-800 shadow-lg overflow-hidden">
             {/* Card Header (Title + Export / Copy / Fullscreen) */}
-            <div className="px-5 py-3 border-b border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+            <div className="px-3 sm:px-5 py-2.5 sm:py-3 border-b border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                   {project.name}
                 </h2>
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shrink-0">
+                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shrink-0">
                   v{activeMockup.version_number}
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 <div className="relative inline-flex items-center">
-                  <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 pointer-events-none absolute left-2.5" />
+                  <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 pointer-events-none absolute left-2" />
                   <select
                     aria-label="Export Mockup"
                     value=""
@@ -397,9 +397,9 @@ export function MockupModule({
                         handleDownloadPng();
                       }
                     }}
-                    className="h-8 pl-7 pr-2.5 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-800/90 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 text-zinc-800 dark:text-zinc-100 border border-zinc-200/70 dark:border-zinc-700/70 cursor-pointer transition-colors"
+                    className="h-8 w-[96px] sm:w-auto pl-6 sm:pl-7 pr-2 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-800/90 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 text-zinc-800 dark:text-zinc-100 border border-zinc-200/70 dark:border-zinc-700/70 cursor-pointer transition-colors"
                   >
-                    <option value="">{exportingPng ? "Capturing..." : "Export ▾"}</option>
+                    <option value="">{exportingPng ? "..." : "Export ▾"}</option>
                     <option value="html">Download HTML (.html)</option>
                     <option value="png">Download PNG (.png)</option>
                   </select>
@@ -437,7 +437,7 @@ export function MockupModule({
             </div>
 
             {/* Sub-bar: Gemini-style "< 1 of N >" Screen Pager + Viewport Toggle */}
-            <div className="px-5 py-2.5 flex items-center justify-between gap-3 shrink-0">
+            <div className="px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0">
               {activeMockup.screen_list_json.length > 0 ? (
                 <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/70 text-xs">
                   <button
@@ -522,11 +522,11 @@ export function MockupModule({
             </div>
 
             {/* Framed Interactive Viewport */}
-            <div className="flex-1 min-h-0 px-4 sm:px-6 pb-5 flex justify-center">
+            <div className="flex-1 min-h-0 px-2.5 sm:px-6 pb-3 sm:pb-5 flex justify-center">
               <div
                 className={`${
-                  viewport === "mobile" ? "w-[390px]" : "w-full"
-                } h-full min-h-[380px] bg-white rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden transition-all duration-200`}
+                  viewport === "mobile" ? "w-full max-w-[390px]" : "w-full"
+                } h-full min-h-[340px] bg-white rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden transition-all duration-200`}
               >
                 <iframe
                   ref={iframeRef}

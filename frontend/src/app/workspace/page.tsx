@@ -6,10 +6,15 @@ import {
   BarChart3,
   ChevronsUpDown,
   Compass,
+  FileText,
+  LayoutGrid,
+  ListTodo,
   LogOut,
   Menu,
+  MessageSquare,
   Pencil,
   Plus,
+  Presentation,
   Settings,
   Sparkles,
   Trash2,
@@ -126,6 +131,13 @@ export default function WorkspacePage() {
   const [handoffPrdVersion, setHandoffPrdVersion] = React.useState<number | null>(null);
   const [handoffMockupVersion, setHandoffMockupVersion] = React.useState<number | null>(null);
   const [copilotOpen, setCopilotOpen] = React.useState(true);
+
+  // On small mobile screens, start with the canvas visible and chat drawer closed
+  React.useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setCopilotOpen(false);
+    }
+  }, []);
   const prdStream = useAgentStream();
   const mockupStream = useAgentStream();
   const tasksStream = useAgentStream();
@@ -331,14 +343,14 @@ export default function WorkspacePage() {
 
   if (loading || !user) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 text-xs text-zinc-500">
+      <div className="h-[100dvh] w-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 text-xs text-zinc-500">
         Loading workspace...
       </div>
     );
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+    <div className="h-[100dvh] w-screen overflow-hidden flex bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       {/* Mobile Sidebar Backdrop */}
       {mobileSidebarOpen && (
         <div
@@ -616,14 +628,14 @@ export default function WorkspacePage() {
 
       {/* RIGHT PANE (Active Workspace) */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Top Bar: Breadcrumb + 4-Module Toggler */}
-        <header className="h-14 px-4 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-between gap-3 shrink-0">
+        {/* Top Bar: Breadcrumb + 4-Module Toggler (Desktop) + Chat Button (Mobile) */}
+        <header className="h-14 px-3 sm:px-4 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open Projects Sidebar"
-              className="lg:hidden p-1.5 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300"
+              className="lg:hidden p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -633,10 +645,10 @@ export default function WorkspacePage() {
             </span>
           </div>
 
-          {/* Segmented 4-Tab Module Toggler */}
+          {/* Desktop Segmented 4-Tab Module Toggler */}
           <nav
             data-tour="module-tabs"
-            className="inline-flex items-center p-1 rounded-lg bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 overflow-x-auto"
+            className="hidden md:inline-flex items-center p-1 rounded-lg bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 overflow-x-auto"
           >
             {(["prd", "mockup", "tasks", "slides"] as ModuleKey[]).map((key) => {
               const isActive = activeModule === key;
@@ -662,6 +674,19 @@ export default function WorkspacePage() {
               );
             })}
           </nav>
+
+          {/* Mobile Chat Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setCopilotOpen((o) => !o)}
+            className="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shrink-0"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Chat</span>
+            {runningByModule[activeModule] && (
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+            )}
+          </button>
 
           <div className="hidden md:block w-24 shrink-0" />
         </header>
@@ -788,6 +813,41 @@ export default function WorkspacePage() {
             />
           </div>
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile Module Navigation"
+          className="md:hidden shrink-0 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 grid grid-cols-4 px-1 py-1.5"
+        >
+          {(
+            [
+              { key: "prd" as ModuleKey, label: "PRD", Icon: FileText },
+              { key: "mockup" as ModuleKey, label: "Mockup", Icon: LayoutGrid },
+              { key: "tasks" as ModuleKey, label: "Tasks", Icon: ListTodo },
+              { key: "slides" as ModuleKey, label: "Slides", Icon: Presentation },
+            ] as const
+          ).map(({ key, label, Icon }) => {
+            const isActive = activeModule === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveModule(key)}
+                className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                  isActive
+                    ? "text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-500/10"
+                    : "text-zinc-500 dark:text-zinc-400"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{label}</span>
+                {runningByModule[key] && (
+                  <span className="absolute top-1 right-4 w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {/* Modals */}
