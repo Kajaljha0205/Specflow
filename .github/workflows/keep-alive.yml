@@ -1,0 +1,17 @@
+name: Keep Supabase & Render Alive
+
+on:
+  schedule:
+    # Runs daily at 08:00 UTC so Supabase Free never hits the 7-day inactivity pause
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Specflow API healthcheck (queries Supabase DB)
+        run: |
+          curl -fsS --retry 2 --retry-delay 10 --max-time 90 \
+            https://specflow-api-3vz3.onrender.com/api/health
+          echo ""
