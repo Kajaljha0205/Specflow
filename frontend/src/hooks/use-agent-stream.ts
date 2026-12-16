@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { getStoredSessionToken } from "@/lib/api-client";
 
 export type AgentStepState = "idle" | "active" | "done" | "warning";
 
@@ -56,9 +57,13 @@ export function useAgentStream() {
       });
 
       try {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        const token = getStoredSessionToken();
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
         const resp = await fetch(`${API_BASE_URL}${path}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           credentials: "include",
           body: JSON.stringify(body),
         });

@@ -11,7 +11,7 @@ import time
 from typing import Any
 from urllib.parse import urlencode
 
-from fastapi import Cookie, Depends, HTTPException, Response, status
+from fastapi import Cookie, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -98,7 +98,7 @@ def build_google_authorize_url(
     return f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
 
 
-def set_session_cookie(response: Response, user_id: str, settings: Settings) -> None:
+def set_session_cookie(response: Response, user_id: str, settings: Settings) -> str:
     token = sign_payload(
         {"sub": user_id},
         secret=settings.session_secret_key.get_secret_value(),
@@ -113,6 +113,7 @@ def set_session_cookie(response: Response, user_id: str, settings: Settings) -> 
         samesite="none" if settings.is_production else "lax",
         path="/",
     )
+    return token
 
 
 def clear_session_cookie(response: Response, settings: Settings) -> None:
@@ -127,14 +128,22 @@ def clear_session_cookie(response: Response, settings: Settings) -> None:
 
 async def get_current_user(
     session_cookie: str | None = Cookie(default=None, alias="pm_harness_session"),
+    authorization: str | None = Header(default=None),
+    token_query: str | None = Query(default=None, alias="token"),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     settings = get_settings()
-    if not session_cookie:
+    raw_token = session_cookie
+    if not raw_token and authorization and authorization.lower().startswith("bearer "):
+        raw_token = authorization.split(" ", 1)[1].strip()
+    if not raw_token and token_query:
+        raw_token = token_query.strip()
+
+    if not raw_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
     payload = verify_signed_payload(
-        session_cookie, settings.session_secret_key.get_secret_value()
+        raw_token, settings.session_secret_key.get_secret_value()
     )
     if not payload or not payload.get("sub"):
         raise HTTPException(

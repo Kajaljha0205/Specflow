@@ -81,7 +81,7 @@ async def test_google_callback_upserts_user_encrypts_refresh_token_and_sets_sess
         follow_redirects=False,
     )
     assert cb_resp.status_code == 302
-    assert cb_resp.headers["location"].endswith("/workspace")
+    assert "/workspace#session=" in cb_resp.headers["location"]
     assert "pm_harness_session" in cb_resp.cookies
 
     # /api/auth/me returns profile without leaking refresh token

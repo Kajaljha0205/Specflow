@@ -288,7 +288,15 @@ async def google_callback(
 
     return_to = state_payload.get("return_to", "/workspace")
     safe_return = return_to if isinstance(return_to, str) and return_to.startswith("/") else "/workspace"
-    redirect = RedirectResponse(url=f"{frontend_base}{safe_return}", status_code=status.HTTP_302_FOUND)
+    token = sign_payload(
+        {"sub": user.user_id},
+        secret=settings.session_secret_key.get_secret_value(),
+        ttl_seconds=settings.session_max_age_seconds,
+    )
+    redirect = RedirectResponse(
+        url=f"{frontend_base}{safe_return}#session={token}",
+        status_code=status.HTTP_302_FOUND,
+    )
     redirect.delete_cookie(OAUTH_STATE_COOKIE, path="/")
     set_session_cookie(redirect, user.user_id, settings)
     return redirect

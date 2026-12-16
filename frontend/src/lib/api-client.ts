@@ -18,6 +18,46 @@ export class ApiError extends Error {
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const SESSION_STORAGE_KEY = "specflow_session_token";
+
+export function getStoredSessionToken(): string | null {
+  if (typeof window === "undefined") return null;
+  // Capture #session=<token> handed off from OAuth callback (enables iOS/mobile login where 3P cookies are blocked)
+  const hash = window.location.hash || "";
+  if (hash.startsWith("#session=")) {
+    const token = decodeURIComponent(hash.slice("#session=".length)).trim();
+    if (token) {
+      try {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, token);
+      } catch {
+        // ignore storage quota errors
+      }
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      return token;
+    }
+  }
+  try {
+    return window.localStorage.getItem(SESSION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredSessionToken(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function withDownloadToken(url: string): string {
+  const token = getStoredSessionToken();
+  if (!token) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}token=${encodeURIComponent(token)}`;
+}
 
 export async function apiRequest<T>(
   path: string,
@@ -26,6 +66,10 @@ export async function apiRequest<T>(
   const headers = new Headers(options.headers);
   if (!(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  const token = getStoredSessionToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -96,7 +140,8 @@ export function devLogin(): Promise<UserProfile> {
   return apiRequest<UserProfile>("/api/auth/dev-login", { method: "POST" });
 }
 
-export function logoutUser(): Promise<void> {
+export async function logoutUser(): Promise<void> {
+  clearStoredSessionToken();
   return apiRequest<void>("/api/auth/logout", { method: "POST" });
 }
 
@@ -262,7 +307,9 @@ export function getPrdLocalExportUrl(
   versionNumber: number,
   format: "md" | "docx" | "pdf"
 ): string {
-  return `${API_BASE_URL}/api/projects/${projectId}/prds/${versionNumber}/export?format=${format}`;
+  return withDownloadToken(
+    `${API_BASE_URL}/api/projects/${projectId}/prds/${versionNumber}/export?format=${format}`
+  );
 }
 
 export interface MockupVersionItem {
@@ -303,7 +350,9 @@ export function uploadPrdForMockup(
 }
 
 export function getMockupHtmlExportUrl(projectId: string, versionNumber: number): string {
-  return `${API_BASE_URL}/api/projects/${projectId}/mockups/${versionNumber}/export/html`;
+  return withDownloadToken(
+    `${API_BASE_URL}/api/projects/${projectId}/mockups/${versionNumber}/export/html`
+  );
 }
 
 export interface TaskStorySummary {
@@ -377,7 +426,9 @@ export function uploadPrdForTasks(
 }
 
 export function getTasksXlsxExportUrl(projectId: string, versionNumber: number): string {
-  return `${API_BASE_URL}/api/projects/${projectId}/tasks/${versionNumber}/export/xlsx`;
+  return withDownloadToken(
+    `${API_BASE_URL}/api/projects/${projectId}/tasks/${versionNumber}/export/xlsx`
+  );
 }
 
 export function connectJiraAccount(payload: {
@@ -449,7 +500,9 @@ export function uploadPrdForSlides(
 }
 
 export function getSlidesPptxExportUrl(projectId: string, versionNumber: number): string {
-  return `${API_BASE_URL}/api/projects/${projectId}/presentations/${versionNumber}/export/pptx`;
+  return withDownloadToken(
+    `${API_BASE_URL}/api/projects/${projectId}/presentations/${versionNumber}/export/pptx`
+  );
 }
 
 export async function exportSlidesGoogleSlides(
