@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Check, Copy, Maximize2, ShieldCheck, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Maximize2,
+  Monitor,
+  Smartphone,
+  X,
+} from "lucide-react";
 import { type ChatThreadItem } from "@/components/workspace/chat-composer";
 import { RightCopilotPanel } from "@/components/workspace/right-copilot-panel";
 import { type ActiveValidationInfo } from "@/components/workspace/validation-panel";
@@ -25,6 +35,42 @@ interface MockupCompletePayload {
   best_effort_warning: boolean;
   validation_errors: string[];
   retries_used: number;
+}
+
+/**
+ * Inject a lightweight postMessage listener into sandboxed HTML so the outer
+ * Gemini-style "< 1 of N >" pager can switch screens cleanly inside the iframe.
+ */
+function injectScreenBridge(html: string): string {
+  const bridgeScript = `<script>
+window.addEventListener("message", function (e) {
+  if (!e.data || e.data.type !== "specflow-show-screen") return;
+  var screens = Array.prototype.slice.call(document.querySelectorAll("[data-screen-id]"));
+  if (!screens.length) return;
+  var idx = Math.max(0, Math.min(screens.length - 1, Number(e.data.index) || 0));
+  var targetId = screens[idx].getAttribute("data-screen-id");
+  screens.forEach(function (el, i) {
+    if (i === idx) {
+      el.classList.remove("hidden");
+      el.style.display = "";
+      el.setAttribute("data-active", "true");
+    } else {
+      el.classList.add("hidden");
+      el.style.display = "none";
+      el.removeAttribute("data-active");
+    }
+  });
+  var navBtns = document.querySelectorAll("[data-target-screen], [data-screen-target]");
+  navBtns.forEach(function (btn) {
+    var attr = btn.getAttribute("data-target-screen") || btn.getAttribute("data-screen-target");
+    if (attr === targetId) btn.click();
+  });
+});
+</script>`;
+  if (html.includes("</body>")) {
+    return html.replace("</body>", `${bridgeScript}</body>`);
+  }
+  return `${html}${bridgeScript}`;
 }
 
 export function MockupModule({
@@ -82,7 +128,9 @@ export function MockupModule({
   const [exportingPng, setExportingPng] = React.useState(false);
   const [fullscreen, setFullscreen] = React.useState(false);
   const [copiedHtml, setCopiedHtml] = React.useState(false);
+  const [activeScreenIdx, setActiveScreenIdx] = React.useState(0);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const iframeRef = React.useRef<HTMLIFrameElement>(null);
 
   React.useEffect(() => {
     if (!fullscreen) return;
@@ -286,41 +334,21 @@ export function MockupModule({
       <div className="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/60 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
           {activeMockup ? (
-            <>
-              <select
-                aria-label="Select Mockup Version"
-                value={activeMockup.version_number}
-                onChange={(e) => setActiveMockupNum(Number(e.target.value))}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700"
-              >
-                {mockups.map((m) => (
-                  <option key={m.mockup_id} value={m.version_number}>
-                    Mockup v{m.version_number} ({m.screen_list_json.length} Screens)
-                  </option>
-                ))}
-              </select>
-
-              <div className="inline-flex rounded-lg bg-zinc-100 dark:bg-zinc-800 p-0.5 border border-zinc-200 dark:border-zinc-700">
-                <button
-                  type="button"
-                  onClick={() => setViewport("desktop")}
-                  className={`px-2 py-1 text-[11px] font-medium rounded-md ${
-                    viewport === "desktop" ? "bg-white dark:bg-zinc-900 shadow-sm" : "text-zinc-500"
-                  }`}
-                >
-                  Desktop
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewport("mobile")}
-                  className={`px-2 py-1 text-[11px] font-medium rounded-md ${
-                    viewport === "mobile" ? "bg-white dark:bg-zinc-900 shadow-sm" : "text-zinc-500"
-                  }`}
-                >
-                  Mobile
-                </button>
-              </div>
-            </>
+            <select
+              aria-label="Select Mockup Version"
+              value={activeMockup.version_number}
+              onChange={(e) => {
+                setActiveMockupNum(Number(e.target.value));
+                setActiveScreenIdx(0);
+              }}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700"
+            >
+              {mockups.map((m) => (
+                <option key={m.mockup_id} value={m.version_number}>
+                  Mockup v{m.version_number} ({m.screen_list_json.length} Screens)
+                </option>
+              ))}
+            </select>
           ) : (
             <span className="text-xs text-zinc-500">No UI mockup generated yet</span>
           )}
@@ -333,94 +361,200 @@ export function MockupModule({
             onChange={handleUploadPrd}
           />
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {activeMockup && (
-            <>
-              <button
-                type="button"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(activeMockup.html_content);
-                  setCopiedHtml(true);
-                  onToast(`Copied Mockup v${activeMockup.version_number} HTML`);
-                  setTimeout(() => setCopiedHtml(false), 1800);
-                }}
-                title="Copy HTML Source"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-              >
-                {copiedHtml ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedHtml ? "Copied" : "Copy HTML"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFullscreen(true)}
-                title="Fullscreen Interactive Preview"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span>Fullscreen</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = getMockupHtmlExportUrl(
-                    project.project_id,
-                    activeMockup.version_number
-                  );
-                  onToast(`Downloaded standalone HTML mockup (v${activeMockup.version_number})`);
-                }}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-              >
-                Download HTML
-              </button>
-
-              <button
-                type="button"
-                disabled={exportingPng}
-                onClick={handleDownloadPng}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50"
-              >
-                {exportingPng ? "Capturing PNG..." : "Download PNG"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onHandoffToTasks(sourcePrdVersion, activeMockup.version_number)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90"
-              >
-                Create Task →
-              </button>
-            </>
-          )}
-        </div>
       </div>
 
-      {/* Live Sandboxed HTML Preview */}
-      <div className="flex-1 overflow-auto p-4 bg-zinc-100/80 dark:bg-zinc-950 flex flex-col items-center">
+      {/* Gemini-Style Elevated Interactive Preview Card */}
+      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-zinc-100/80 dark:bg-zinc-950 flex flex-col items-center">
         {activeMockup ? (
-          <div
-            className={`${
-              viewport === "mobile" ? "w-[390px]" : "w-full max-w-4xl"
-            } flex-1 min-h-[420px] bg-white rounded-2xl border border-zinc-300 dark:border-zinc-700 shadow-md overflow-hidden transition-all duration-200`}
-          >
-            <iframe
-              sandbox="allow-scripts"
-              className="w-full h-full border-0"
-              title="Sandboxed HTML Mockup Preview"
-              srcDoc={activeMockup.sandboxed_html}
-            />
+          <div className="w-full max-w-5xl flex-1 min-h-[480px] flex flex-col rounded-2xl bg-white dark:bg-[#16171b] border border-zinc-200/90 dark:border-zinc-800 shadow-lg overflow-hidden">
+            {/* Card Header (Title + Export / Copy / Fullscreen) */}
+            <div className="px-5 py-3 border-b border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                  {project.name}
+                </h2>
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 shrink-0">
+                  v{activeMockup.version_number}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="relative inline-flex items-center">
+                  <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 pointer-events-none absolute left-2.5" />
+                  <select
+                    aria-label="Export Mockup"
+                    value=""
+                    disabled={exportingPng}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "html") {
+                        window.location.href = getMockupHtmlExportUrl(
+                          project.project_id,
+                          activeMockup.version_number
+                        );
+                        onToast(`Downloaded standalone HTML mockup (v${activeMockup.version_number})`);
+                      } else if (val === "png") {
+                        handleDownloadPng();
+                      }
+                    }}
+                    className="h-8 pl-7 pr-2.5 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-800/90 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 text-zinc-800 dark:text-zinc-100 border border-zinc-200/70 dark:border-zinc-700/70 cursor-pointer transition-colors"
+                  >
+                    <option value="">{exportingPng ? "Capturing..." : "Export ▾"}</option>
+                    <option value="html">Download HTML (.html)</option>
+                    <option value="png">Download PNG (.png)</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(activeMockup.html_content);
+                    setCopiedHtml(true);
+                    onToast(`Copied Mockup v${activeMockup.version_number} HTML`);
+                    setTimeout(() => setCopiedHtml(false), 1800);
+                  }}
+                  title="Copy HTML Source"
+                  aria-label="Copy HTML Source"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                >
+                  {copiedHtml ? (
+                    <Check className="w-4 h-4 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFullscreen(true)}
+                  title="Fullscreen Preview"
+                  aria-label="Fullscreen Preview"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Sub-bar: Gemini-style "< 1 of N >" Screen Pager + Viewport Toggle */}
+            <div className="px-5 py-2.5 flex items-center justify-between gap-3 shrink-0">
+              {activeMockup.screen_list_json.length > 0 ? (
+                <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/70 text-xs">
+                  <button
+                    type="button"
+                    disabled={activeScreenIdx <= 0}
+                    onClick={() => {
+                      const next = Math.max(0, activeScreenIdx - 1);
+                      setActiveScreenIdx(next);
+                      iframeRef.current?.contentWindow?.postMessage(
+                        { type: "specflow-show-screen", index: next },
+                        "*"
+                      );
+                    }}
+                    aria-label="Previous Screen"
+                    className="p-0.5 rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 disabled:opacity-35 transition-colors"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="px-1.5 font-medium text-zinc-700 dark:text-zinc-200 tabular-nums">
+                    {Math.min(activeScreenIdx + 1, activeMockup.screen_list_json.length)} of{" "}
+                    {activeMockup.screen_list_json.length}
+                  </span>
+                  {activeMockup.screen_list_json[activeScreenIdx] && (
+                    <span className="hidden sm:inline text-[11px] text-zinc-500 dark:text-zinc-400 max-w-[180px] truncate pr-1">
+                      • {activeMockup.screen_list_json[activeScreenIdx].title}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    disabled={activeScreenIdx >= activeMockup.screen_list_json.length - 1}
+                    onClick={() => {
+                      const next = Math.min(
+                        activeMockup.screen_list_json.length - 1,
+                        activeScreenIdx + 1
+                      );
+                      setActiveScreenIdx(next);
+                      iframeRef.current?.contentWindow?.postMessage(
+                        { type: "specflow-show-screen", index: next },
+                        "*"
+                      );
+                    }}
+                    aria-label="Next Screen"
+                    className="p-0.5 rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/80 dark:hover:bg-zinc-700 disabled:opacity-35 transition-colors"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div />
+              )}
+
+              <div className="inline-flex items-center rounded-full bg-zinc-100 dark:bg-zinc-800/90 p-0.5 border border-zinc-200/80 dark:border-zinc-700/70">
+                <button
+                  type="button"
+                  onClick={() => setViewport("desktop")}
+                  title="Desktop View"
+                  aria-label="Desktop View"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                    viewport === "desktop"
+                      ? "bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm"
+                      : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Desktop</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewport("mobile")}
+                  title="Mobile View"
+                  aria-label="Mobile View"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                    viewport === "mobile"
+                      ? "bg-white dark:bg-zinc-700 text-zinc-900 dark:text-white shadow-sm"
+                      : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                  }`}
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Mobile</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Framed Interactive Viewport */}
+            <div className="flex-1 min-h-0 px-4 sm:px-6 pb-5 flex justify-center">
+              <div
+                className={`${
+                  viewport === "mobile" ? "w-[390px]" : "w-full"
+                } h-full min-h-[380px] bg-white rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden transition-all duration-200`}
+              >
+                <iframe
+                  ref={iframeRef}
+                  sandbox="allow-scripts"
+                  className="w-full h-full border-0"
+                  title="Interactive UI Mockup Preview"
+                  srcDoc={injectScreenBridge(activeMockup.sandboxed_html)}
+                  onLoad={() => {
+                    if (activeScreenIdx > 0) {
+                      iframeRef.current?.contentWindow?.postMessage(
+                        { type: "specflow-show-screen", index: activeScreenIdx },
+                        "*"
+                      );
+                    }
+                  }}
+                />
+              </div>
+            </div>
           </div>
         ) : (
           <div className="max-w-md mx-auto text-center py-16">
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4 font-bold">
               UI
             </div>
-            <h3 className="text-sm font-semibold">Generate an Interactive HTML Mockup</h3>
+            <h3 className="text-sm font-semibold">Generate an Interactive UI Mockup</h3>
             <p className="text-xs text-zinc-500 mt-1.5">
-              Enter optional layout or visual style instructions below (or click Generate Mockup
-              directly) to create a live multi-screen HTML prototype from your PRD.
+              Select a PRD in the chat panel on the right and describe any style or layout
+              preferences — or click Generate directly to build a clickable multi-screen prototype.
             </p>
           </div>
         )}

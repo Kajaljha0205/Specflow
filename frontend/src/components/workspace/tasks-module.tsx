@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { Download } from "lucide-react";
 import { type ChatThreadItem } from "@/components/workspace/chat-composer";
 import { JiraUploadModal } from "@/components/workspace/jira-modal";
 import { RightCopilotPanel } from "@/components/workspace/right-copilot-panel";
@@ -321,25 +321,32 @@ export function TasksModule({
         <div className="flex items-center gap-2">
           {activeBatch && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = getTasksXlsxExportUrl(
-                    project.project_id,
-                    activeBatch.version_number
-                  );
-                  onToast(
-                    `Exporting full Excel payload (${activeBatch.summary.total_epics} Epics, ${activeBatch.summary.total_stories} Stories, ${activeBatch.summary.total_tasks} Tasks)`
-                  );
-                }}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-              >
-                Export to Local (.xlsx)
-              </button>
+              <div className="relative inline-flex items-center">
+                <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 pointer-events-none absolute left-2.5" />
+                <select
+                  aria-label="Export Tasks"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value === "xlsx") {
+                      window.location.href = getTasksXlsxExportUrl(
+                        project.project_id,
+                        activeBatch.version_number
+                      );
+                      onToast(
+                        `Exporting full Excel payload (${activeBatch.summary.total_epics} Epics, ${activeBatch.summary.total_stories} Stories, ${activeBatch.summary.total_tasks} Tasks)`
+                      );
+                    }
+                  }}
+                  className="h-8 pl-7 pr-2.5 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-800/90 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 text-zinc-800 dark:text-zinc-100 border border-zinc-200/70 dark:border-zinc-700/70 cursor-pointer transition-colors"
+                >
+                  <option value="">Export ▾</option>
+                  <option value="xlsx">Download Local (.xlsx)</option>
+                </select>
+              </div>
               <button
                 type="button"
                 onClick={() => setJiraModalOpen(true)}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                className="h-8 px-3.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
               >
                 Upload to Jira
               </button>

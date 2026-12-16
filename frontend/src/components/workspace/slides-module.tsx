@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { Download } from "lucide-react";
 import { type ChatThreadItem } from "@/components/workspace/chat-composer";
 import { RightCopilotPanel } from "@/components/workspace/right-copilot-panel";
 import { type ActiveValidationInfo } from "@/components/workspace/validation-panel";
@@ -486,28 +486,30 @@ export function SlidesModule({
 
         <div className="flex items-center gap-2">
           {activeDeck && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = getSlidesPptxExportUrl(
-                    project.project_id,
-                    activeDeck.version_number
-                  );
-                  onToast(`Downloading editable PowerPoint (v${activeDeck.version_number}.pptx)`);
+            <div className="relative inline-flex items-center">
+              <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 pointer-events-none absolute left-2.5" />
+              <select
+                aria-label="Export Presentation"
+                value=""
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "pptx") {
+                    window.location.href = getSlidesPptxExportUrl(
+                      project.project_id,
+                      activeDeck.version_number
+                    );
+                    onToast(`Downloading editable PowerPoint (v${activeDeck.version_number}.pptx)`);
+                  } else if (val === "gslides") {
+                    handleGoogleSlides();
+                  }
                 }}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                className="h-8 pl-7 pr-2.5 rounded-lg text-xs font-medium bg-zinc-100/90 dark:bg-zinc-800/90 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 text-zinc-800 dark:text-zinc-100 border border-zinc-200/70 dark:border-zinc-700/70 cursor-pointer transition-colors"
               >
-                Download Local (.pptx)
-              </button>
-              <button
-                type="button"
-                onClick={handleGoogleSlides}
-                className="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white shadow-sm"
-              >
-                Upload to Google Slides
-              </button>
-            </>
+                <option value="">Export ▾</option>
+                <option value="pptx">Download Local (.pptx)</option>
+                <option value="gslides">Upload to Google Slides</option>
+              </select>
+            </div>
           )}
         </div>
       </div>

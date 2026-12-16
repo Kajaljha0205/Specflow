@@ -416,22 +416,6 @@ export function PrdModule({
                   <span>{showDiff ? "Exit Diff" : `Compare v${previousPrd.version_number}`}</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => onHandoffToMockup(activePrd.version_number)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors"
-              >
-                Create Mockup →
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onHandoffToTasks(activePrd.version_number)}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 transition-opacity"
-              >
-                Create Task →
-              </button>
             </>
           )}
         </div>
@@ -493,7 +477,7 @@ export function PrdModule({
                     onChange={(e) => handleExport(e.target.value)}
                     className="pl-7 pr-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-50 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
                   >
-                    <option value="">Download ▾</option>
+                    <option value="">Export ▾</option>
                     <option value="md">Markdown (.md)</option>
                     <option value="docx">Word (.docx)</option>
                     <option value="pdf">PDF (.pdf)</option>

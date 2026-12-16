@@ -22,19 +22,19 @@ export const MODEL_CATALOG: Record<
 > = {
   gemini: {
     id: "gemini",
-    label: "Gemini (3.5 Flash • Deep)",
+    label: "Gemini 3.5 Flash",
     providerName: "Google Gemini",
     placeholder: "AIzaSy... or AQ.A...",
   },
   claude: {
     id: "claude",
-    label: "Claude (3.7 Sonnet)",
+    label: "Claude 3.7 Sonnet",
     providerName: "Anthropic Claude",
     placeholder: "sk-ant-api03-...",
   },
   gpt: {
     id: "gpt",
-    label: "GPT (4o)",
+    label: "GPT-4o",
     providerName: "OpenAI GPT",
     placeholder: "sk-proj-...",
   },
@@ -160,7 +160,7 @@ export function ModelSelector({
       title="Select BYOK LLM Provider"
       value={selectedModel}
       onChange={handleChange}
-      className="px-2.5 py-2 rounded-lg text-xs font-medium bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+      className="h-7 px-2 rounded-lg text-[11px] font-medium bg-zinc-100/90 dark:bg-zinc-800/90 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 border border-zinc-200/70 dark:border-zinc-700/70 text-zinc-700 dark:text-zinc-200 max-w-[155px] truncate focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer transition-colors"
     >
       {Object.values(MODEL_CATALOG).map((m) => {
         const dot = llmKeys[m.id]?.configured ? "🟢" : "🟠";
