@@ -74,6 +74,7 @@ export function RightCopilotPanel({
   attachedFilename,
   onRemoveAttachment,
   attaching,
+  contextBar,
 }: {
   open: boolean;
   onToggleOpen?: () => void;
@@ -96,6 +97,7 @@ export function RightCopilotPanel({
   attachedFilename?: string | null;
   onRemoveAttachment?: () => void;
   attaching?: boolean;
+  contextBar?: React.ReactNode;
 }) {
   const [internalTab, setInternalTab] = React.useState<"chat" | "validation">("chat");
   const tab = activeTab ?? internalTab;
@@ -339,6 +341,12 @@ export function RightCopilotPanel({
               onSubmit={onSubmit}
               className="rounded-xl border border-zinc-300 dark:border-zinc-700 focus-within:border-indigo-500 dark:focus-within:border-indigo-400 bg-white dark:bg-zinc-900 shadow-sm transition-colors overflow-hidden"
             >
+              {contextBar && (
+                <div className="px-2.5 py-2 border-b border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-950/50 flex flex-wrap items-center gap-2 text-[11px]">
+                  {contextBar}
+                </div>
+              )}
+
               {attachedFilename && (
                 <div className="px-3 pt-2">
                   <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] border border-indigo-200 dark:border-indigo-500/30">

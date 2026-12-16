@@ -455,7 +455,7 @@ export function SlidesModule({
       {/* Unified Top Toolbar */}
       <div className="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/60 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 flex-wrap text-xs">
-          {activeDeck && (
+          {activeDeck ? (
             <select
               aria-label="Select Presentation Version"
               value={activeDeck.version_number}
@@ -471,30 +471,9 @@ export function SlidesModule({
                 </option>
               ))}
             </select>
+          ) : (
+            <span className="text-zinc-500">No presentation generated yet</span>
           )}
-
-          <div className="inline-flex items-center gap-1.5">
-            <span className="font-medium text-zinc-500">PRD:</span>
-            <select
-              aria-label="PRD Source for Presentation"
-              value={sourcePrdVersion ?? ""}
-              onChange={(e) => {
-                setUploadedPrd(null);
-                setSourcePrdVersion(e.target.value ? Number(e.target.value) : null);
-              }}
-              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-xs font-medium"
-            >
-              {prds.length > 0 ? (
-                prds.map((p) => (
-                  <option key={p.version_id} value={p.version_number}>
-                    PRD v{p.version_number}
-                  </option>
-                ))
-              ) : (
-                <option value="">None</option>
-              )}
-            </select>
-          </div>
 
           <input
             ref={fileInputRef}
@@ -503,16 +482,6 @@ export function SlidesModule({
             className="hidden"
             onChange={handleUploadPrd}
           />
-
-          {prds.length === 0 && (
-            <button
-              type="button"
-              onClick={onGoToPrd}
-              className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium"
-            >
-              Create PRD →
-            </button>
-          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -636,6 +605,39 @@ export function SlidesModule({
         onAttachClick={() => fileInputRef.current?.click()}
         attachedFilename={uploadedPrd?.filename || null}
         onRemoveAttachment={() => setUploadedPrd(null)}
+        contextBar={
+          <>
+            <span className="font-medium text-zinc-500">PRD:</span>
+            <select
+              aria-label="PRD Source for Presentation"
+              value={sourcePrdVersion ?? ""}
+              onChange={(e) => {
+                setUploadedPrd(null);
+                setSourcePrdVersion(e.target.value ? Number(e.target.value) : null);
+              }}
+              className="px-2 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[11px] font-medium text-zinc-800 dark:text-zinc-200"
+            >
+              {prds.length > 0 ? (
+                prds.map((p) => (
+                  <option key={p.version_id} value={p.version_number}>
+                    PRD v{p.version_number}
+                  </option>
+                ))
+              ) : (
+                <option value="">None</option>
+              )}
+            </select>
+            {prds.length === 0 && (
+              <button
+                type="button"
+                onClick={onGoToPrd}
+                className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium"
+              >
+                Create PRD →
+              </button>
+            )}
+          </>
+        }
       />
     </div>
   );
