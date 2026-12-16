@@ -82,11 +82,15 @@ export function OnboardingTour({
     if (open) setStepIndex(0);
   }, [open]);
 
-  // Measure target element bounding box
+  // Measure target element bounding box (desktop spotlight only; centered modal on mobile)
   React.useEffect(() => {
     if (!open) return;
 
     const measure = () => {
+      if (typeof window === "undefined" || window.innerWidth < 768) {
+        setRect(null);
+        return;
+      }
       if (!step.target) {
         setRect(null);
         return;
@@ -97,7 +101,14 @@ export function OnboardingTour({
         return;
       }
       const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) {
+      const isOnScreen =
+        r.width > 0 &&
+        r.height > 0 &&
+        r.right > 0 &&
+        r.left < window.innerWidth &&
+        r.bottom > 0 &&
+        r.top < window.innerHeight;
+      if (!isOnScreen) {
         setRect(null);
         return;
       }
@@ -218,7 +229,7 @@ export function OnboardingTour({
       {/* Popover Card */}
       <div
         style={getPopoverStyle()}
-        className="fixed z-[101] w-[352px] max-w-[calc(100vw-32px)] rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-2xl p-5 transition-all duration-300 ease-out"
+        className="fixed z-[101] w-[352px] max-w-[calc(100vw-32px)] max-h-[85dvh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-2xl p-5 transition-all duration-300 ease-out"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
