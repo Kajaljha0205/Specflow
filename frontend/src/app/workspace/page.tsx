@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Monitor,
   Pencil,
   Plus,
   Presentation,
@@ -171,6 +172,7 @@ export default function WorkspacePage() {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
   const [tourOpen, setTourOpen] = React.useState(false);
+  const [mobileNoticeOpen, setMobileNoticeOpen] = React.useState(false);
   const accountMenuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -243,10 +245,19 @@ export default function WorkspacePage() {
 
         // Auto-launch interactive walkthrough only once for brand-new users
         const tourKey = `specflow_tour_done_${me.user_id}`;
+        const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+        const mobileNoticeSeen =
+          typeof window !== "undefined" &&
+          window.sessionStorage.getItem("specflow_mobile_notice_seen") === "1";
+
         if (!window.localStorage.getItem(tourKey)) {
           setTimeout(() => {
             if (mounted) setTourOpen(true);
           }, 350);
+        } else if (isMobile && !mobileNoticeSeen) {
+          setTimeout(() => {
+            if (mounted) setMobileNoticeOpen(true);
+          }, 300);
         }
       } catch {
         if (mounted) router.replace("/");
@@ -319,7 +330,21 @@ export default function WorkspacePage() {
       window.localStorage.setItem(`specflow_tour_done_${user.user_id}`, "1");
     }
     setTourOpen(false);
+    if (
+      typeof window !== "undefined" &&
+      window.innerWidth < 768 &&
+      window.sessionStorage.getItem("specflow_mobile_notice_seen") !== "1"
+    ) {
+      setMobileNoticeOpen(true);
+    }
   }, [user]);
+
+  const handleDismissMobileNotice = React.useCallback(() => {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("specflow_mobile_notice_seen", "1");
+    }
+    setMobileNoticeOpen(false);
+  }, []);
 
   const handleConfirmLogout = async () => {
     setLoggingOut(true);
@@ -962,6 +987,34 @@ export default function WorkspacePage() {
               onClick={handleConfirmLogout}
             >
               {loggingOut ? "Logging out..." : "Log out"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mobile View Notice Popup */}
+      <Dialog
+        open={mobileNoticeOpen}
+        onOpenChange={(o) => {
+          if (!o) handleDismissMobileNotice();
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <Monitor className="w-4 h-4" />
+              </div>
+              <DialogTitle>Best Experienced on Desktop</DialogTitle>
+            </div>
+            <DialogDescription className="pt-1 leading-relaxed">
+              You&apos;re using <strong>{BRAND_NAME}</strong> on mobile. A few things might look
+              tight or break in mobile view — for the best experience, switch to desktop web view.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end pt-2">
+            <Button type="button" onClick={handleDismissMobileNotice}>
+              Continue on Mobile
             </Button>
           </div>
         </DialogContent>
